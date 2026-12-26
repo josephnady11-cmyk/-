@@ -1,0 +1,37 @@
+name: Import current live site
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Download the currently published site
+        run: |
+          set -euo pipefail
+          mkdir -p public/assets
+          curl -fL "https://gentle-frog-8f07.josephnady2.workers.dev/" -o public/index.html
+          for asset in hero-science.png earth-space.png activities.png biology.png chemistry.png physics.png; do
+            curl -fL "https://gentle-frog-8f07.josephnady2.workers.dev/assets/$asset" -o "public/assets/$asset"
+          done
+          test -s public/index.html
+          test -s public/assets/hero-science.png
+
+      - name: Commit imported site
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public
+          if git diff --cached --quiet; then
+            echo "No changes to import."
+          else
+            git commit -m "Import currently published Science Explorer site"
+            git push
+          fi
